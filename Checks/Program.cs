@@ -71,7 +71,12 @@ using var client = new PairingClient(new Handler(async request =>
         {
             Content = JsonContent.Create(new { fleets = new[] { new { id = "example", name = "Test operation", membership = "joined",
                 missingSharing = new[] { "vitals" },
-                telemetry = new[] { new { name = "Pilot", ship = "ORIG_m80", speed = 45, heading = 92 } },
+                telemetry = new object[] { new { name = "Pilot", ship = "ORIG_m80", speed = 45, heading = 92 },
+                    new { name = "Gunner", ship = "RSI_Polaris", hullId = "hull-1", locomotion = "seated", shieldFaces = new[] { 1, 0.64, 0.88, 0.31 },
+                        place = new[] { "Stanton System", "Crusader", "Yela" },
+                        quantum = new { state = "travelling", destination = "Yela", start = (string?)null, etaAt = 5000L, remainingM = 25.0, totalM = 100.0 } },
+                    new { name = "Engineer", ship = "RSI_Polaris", hullId = "hull-1", locomotion = "on_foot", shieldFaces = new object[] { 1, "full", 1, 1 },
+                        place = "Yela", quantum = new { state = "idle" } } },
                 order = new { id = "order-1", text = "Hold position", issuedAt = 1L, acknowledgedAt = (long?)null } } } })
         };
     }
@@ -128,7 +133,14 @@ Check(roster.State == FleetDiscoveryState.Available && roster.Fleets.Single().Na
 var joinedFleet = (await FirstFleetUpdateAsync()).Fleets.Single();
 Check(joinedFleet.SharingRequirementNotice?.Contains("player vitals") == true, "Missing requirements were not surfaced");
 Check(joinedFleet.Order?.Text == "Hold position", "Fleet order was not delivered");
-Check(joinedFleet.Telemetry.Single() == new FleetMemberTelemetry("Pilot", "ORIG_m80", 45, 92), "Fleet readings were not delivered");
+Check(joinedFleet.Telemetry[0] == new FleetMemberTelemetry("Pilot", "ORIG_m80", 45, 92), "Fleet readings were not delivered");
+var gunner = joinedFleet.Telemetry[1];
+Check(gunner.HullId == "hull-1" && gunner.Locomotion == "seated" && gunner.ShieldFaces!.SequenceEqual(new[] { 1, 0.64, 0.88, 0.31 }) &&
+    gunner.Place!.SequenceEqual(new[] { "Stanton System", "Crusader", "Yela" }), "Hull, shield faces and place were not delivered");
+Check(gunner.Jump is { State: "travelling", Destination: "Yela", Start: null, EtaAt: 5000, Progress: 0.75 }, "The jump was not delivered");
+var engineer = joinedFleet.Telemetry[2];
+Check(engineer.HullId == gunner.HullId && engineer.Locomotion == "on_foot", "Someone walking about a ship must share its hull");
+Check(engineer.ShieldFaces is null && engineer.Place is null && engineer.Jump is null, "Malformed readings must be dropped, not guessed");
 await client.AcknowledgeFleetOrderAsync(member, "example", "order-1", CancellationToken.None);
 Check(calls.Contains("/fleets/example/order"), "Acknowledgement did not reach the fleet endpoint");
 discoveryStatus = HttpStatusCode.Unauthorized;
