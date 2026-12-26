@@ -147,6 +147,15 @@ public sealed partial class PairingClient
                 ShieldFaces = ReadShieldFaces(member),
                 Place = ReadPlace(member),
                 Jump = ReadJump(member),
+                Hunger = OptionalRatio(member, "hunger"),
+                Thirst = OptionalRatio(member, "thirst"),
+                Oxygen = OptionalRatio(member, "oxygen"),
+                Radiation = OptionalNumber(member, "radiation") is double dose and >= 0 ? dose : null,
+                SeatMode = OptionalText(member, "mode") is { } mode and ("combat" or "turret" or "missile" or "scanning" or "mining" or
+                    "quantum" or "refuel" or "salvage") ? mode : null,
+                Hydrogen = OptionalRatio(member, "hydrogen"),
+                QuantumFuel = OptionalRatio(member, "quantumFuel"),
+                Warnings = ReadWarnings(member),
             });
         }
         return members;
@@ -164,6 +173,23 @@ public sealed partial class PairingClient
         }
         return values;
     }
+
+    // Only lights and levels this version knows are kept, so an odd value can never reach a display.
+    private static IReadOnlyDictionary<string, string>? ReadWarnings(JsonElement member)
+    {
+        if (!member.TryGetProperty("warnings", out var warnings) || warnings.ValueKind != JsonValueKind.Object) return null;
+        var lit = new Dictionary<string, string>();
+        foreach (var light in warnings.EnumerateObject())
+        {
+            if (light.Name is "pwr" or "wpn" or "thr" or "shld" or "cool" or "qdrv" or "radr" or "prox" or "hit" or "misl" &&
+                light.Value.ValueKind == JsonValueKind.String && light.Value.GetString() is { } level and ("minor" or "major"))
+                lit[light.Name] = level;
+        }
+        return lit;
+    }
+
+    private static double? OptionalRatio(JsonElement entry, string field) =>
+        OptionalNumber(entry, field) is double value ? Math.Clamp(value, 0, 1) : null;
 
     private static IReadOnlyList<string>? ReadPlace(JsonElement member)
     {

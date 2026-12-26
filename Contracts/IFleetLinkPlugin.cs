@@ -55,6 +55,19 @@ public sealed record FleetMemberTelemetry(string Name, string? Ship, double? Spe
     public IReadOnlyList<string>? Place { get; init; }
     /// <summary>Their jump while one is plotted, spooling or under way.</summary>
     public FleetMemberJump? Jump { get; init; }
+    /// <summary>Food, water and oxygen, 0..1.</summary>
+    public double? Hunger { get; init; }
+    public double? Thirst { get; init; }
+    public double? Oxygen { get; init; }
+    /// <summary>Radiation dose rate where they are. Zero when there is none.</summary>
+    public double? Radiation { get; init; }
+    /// <summary>What their seat is being used for: "combat", "turret", "missile", "scanning", "mining", "quantum", "refuel" or "salvage". Null when plainly flying, idle or not seated.</summary>
+    public string? SeatMode { get; init; }
+    /// <summary>Hydrogen and quantum fuel of the ship they are seated in, 0..1.</summary>
+    public double? Hydrogen { get; init; }
+    public double? QuantumFuel { get; init; }
+    /// <summary>The warning lights lit on that ship ("hit", "misl", "pwr", …) and how badly: "minor" or "major". Empty when all is well. Null without ship readings.</summary>
+    public IReadOnlyDictionary<string, string>? Warnings { get; init; }
     public bool IsCritical => Status is "downed" or "dead";
 
     public string Format(string? shipName = null)
