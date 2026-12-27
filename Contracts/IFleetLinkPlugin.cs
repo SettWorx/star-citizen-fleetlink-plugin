@@ -3,7 +3,7 @@ namespace FleetLink.Contracts;
 // The hosts bundle this contract. Increment AbiVersion when changing the interface or its data types.
 public interface IFleetLinkPlugin : IDisposable
 {
-    const int AbiVersion = 4;
+    const int AbiVersion = 5;
 
     PairingIdentity? LoadPairing();
     Task<ServiceIdentity> DiscoverAsync(string address);
@@ -45,6 +45,33 @@ public sealed record FleetMemberTelemetry(string Name, string? Ship, double? Spe
     public double? Hull { get; init; }
     public double? Shields { get; init; }
     public bool IsVip { get; init; }
+    /// <summary>The same for everyone aboard one hull, seated or walking about it. Null when aboard nothing. Only good for grouping the rows of one update.</summary>
+    public string? HullId { get; init; }
+    /// <summary>"on_foot", "eva", "seated" or "unknown". On foot with a <see cref="HullId"/> means walking about that ship.</summary>
+    public string? Locomotion { get; init; }
+    /// <summary>Each shield face 0..1, clockwise from the front: one (a bubble), two (front, rear) or four (front, right, rear, left).</summary>
+    public IReadOnlyList<double>? ShieldFaces { get; init; }
+    /// <summary>Star map names as the player sees them, outermost first. Only the system means open space.</summary>
+    public IReadOnlyList<string>? Place { get; init; }
+    /// <summary>Their jump while one is plotted, spooling or under way.</summary>
+    public FleetMemberJump? Jump { get; init; }
+    /// <summary>Food, water and oxygen, 0..1.</summary>
+    public double? Hunger { get; init; }
+    public double? Thirst { get; init; }
+    public double? Oxygen { get; init; }
+    /// <summary>Radiation dose rate where they are. Zero when there is none.</summary>
+    public double? Radiation { get; init; }
+    /// <summary>What their seat is being used for: "combat", "turret", "missile", "scanning", "mining", "quantum", "refuel" or "salvage". Null when plainly flying, idle or not seated.</summary>
+    public string? SeatMode { get; init; }
+    /// <summary>Hydrogen and quantum fuel of the ship they are seated in, 0..1.</summary>
+    public double? Hydrogen { get; init; }
+    public double? QuantumFuel { get; init; }
+    /// <summary>The warning lights lit on that ship ("hit", "misl", "pwr", …) and how badly: "minor" or "major". Empty when all is well. Null without ship readings.</summary>
+    public IReadOnlyDictionary<string, string>? Warnings { get; init; }
+    /// <summary>The shard they are on, as the game names it. Null when it isn't known.</summary>
+    public string? Shard { get; init; }
+    /// <summary>True when most of the fleet is on one shard and they are on another, so they cannot meet up with it. Null when their shard isn't known.</summary>
+    public bool? WrongShard { get; init; }
     public bool IsCritical => Status is "downed" or "dead";
 
     public string Format(string? shipName = null)
@@ -64,6 +91,18 @@ public sealed record FleetMemberTelemetry(string Name, string? Ship, double? Spe
             .Where(value => !string.IsNullOrWhiteSpace(value)));
         return vehicle.Length == 0 ? person : $"{person} │ {vehicle}";
     }
+}
+
+/// <summary>State is "plotted", "aligning" or "travelling". Names are null for a beacon or HUD marker, or when the member does not share location.</summary>
+public sealed record FleetMemberJump(string State, string? Destination, string? Start)
+{
+    /// <summary>Planned arrival, in Unix milliseconds.</summary>
+    public long? EtaAt { get; init; }
+    public double? RemainingMetres { get; init; }
+    public double? TotalMetres { get; init; }
+    /// <summary>0..1 along the route while travelling, when the distances are known.</summary>
+    public double? Progress => State == "travelling" && TotalMetres is > 0 and double total && RemainingMetres is double left
+        ? Math.Clamp(1 - left / total, 0, 1) : null;
 }
 
 public sealed record FleetOrder(string Id, string Text, long IssuedAt, long? AcknowledgedAt)
