@@ -156,6 +156,10 @@ public sealed partial class PairingClient
                 Hydrogen = OptionalRatio(member, "hydrogen"),
                 QuantumFuel = OptionalRatio(member, "quantumFuel"),
                 Warnings = ReadWarnings(member),
+                Shard = OptionalText(member, "shard") is { Length: > 0 and <= 80 } shard &&
+                    shard.All(letter => char.IsAsciiLetterOrDigit(letter) || letter is '_' or '-') ? shard : null,
+                WrongShard = member.TryGetProperty("wrongShard", out var wrongShard) && wrongShard.ValueKind is JsonValueKind.True or JsonValueKind.False
+                    ? wrongShard.GetBoolean() : null,
             });
         }
         return members;

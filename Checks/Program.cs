@@ -76,9 +76,11 @@ using var client = new PairingClient(new Handler(async request =>
                         place = new[] { "Stanton System", "Crusader", "Yela" },
                         quantum = new { state = "travelling", destination = "Yela", start = (string?)null, etaAt = 5000L, remainingM = 25.0, totalM = 100.0 },
                         hunger = 0.64, thirst = 0.18, oxygen = 1.4, radiation = 0, mode = "turret", hydrogen = 0.78, quantumFuel = 0.12,
-                        warnings = new Dictionary<string, object> { ["hit"] = "major", ["thr"] = "minor", ["misl"] = "nominal", ["horn"] = "major", ["pwr"] = 3 } },
+                        warnings = new Dictionary<string, object> { ["hit"] = "major", ["thr"] = "minor", ["misl"] = "nominal", ["horn"] = "major", ["pwr"] = 3 },
+                        shard = "use1b-010", wrongShard = true },
                     new { name = "Engineer", ship = "RSI_Polaris", hullId = "hull-1", locomotion = "on_foot", shieldFaces = new object[] { 1, "full", 1, 1 },
-                        place = "Yela", quantum = new { state = "idle" }, hunger = "low", mode = "flight", warnings = new[] { "hit" } } },
+                        place = "Yela", quantum = new { state = "idle" }, hunger = "low", mode = "flight", warnings = new[] { "hit" },
+                        shard = "<b>use1b</b>", wrongShard = "yes" } },
                 order = new { id = "order-1", text = "Hold position", issuedAt = 1L, acknowledgedAt = (long?)null } } } })
         };
     }
@@ -148,6 +150,8 @@ Check(gunner is { Hunger: 0.64, Thirst: 0.18, Oxygen: 1, Radiation: 0, SeatMode:
 Check(gunner.Warnings is { Count: 2 } lit && lit["hit"] == "major" && lit["thr"] == "minor", "Only lit, known warning lights must be delivered");
 Check(engineer is { Hunger: null, SeatMode: null, Warnings: null } && joinedFleet.Telemetry[0].Warnings is null,
     "Malformed or absent crew readings must be dropped, not guessed");
+Check(gunner is { Shard: "use1b-010", WrongShard: true } && engineer is { Shard: null, WrongShard: null } && joinedFleet.Telemetry[0].WrongShard is null,
+    "The shard and whether it is the fleet's must be delivered, and odd values dropped");
 await client.AcknowledgeFleetOrderAsync(member, "example", "order-1", CancellationToken.None);
 Check(calls.Contains("/fleets/example/order"), "Acknowledgement did not reach the fleet endpoint");
 discoveryStatus = HttpStatusCode.Unauthorized;

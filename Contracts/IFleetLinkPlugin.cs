@@ -68,6 +68,10 @@ public sealed record FleetMemberTelemetry(string Name, string? Ship, double? Spe
     public double? QuantumFuel { get; init; }
     /// <summary>The warning lights lit on that ship ("hit", "misl", "pwr", …) and how badly: "minor" or "major". Empty when all is well. Null without ship readings.</summary>
     public IReadOnlyDictionary<string, string>? Warnings { get; init; }
+    /// <summary>The shard they are on, as the game names it. Null when it isn't known.</summary>
+    public string? Shard { get; init; }
+    /// <summary>True when most of the fleet is on one shard and they are on another, so they cannot meet up with it. Null when their shard isn't known.</summary>
+    public bool? WrongShard { get; init; }
     public bool IsCritical => Status is "downed" or "dead";
 
     public string Format(string? shipName = null)
