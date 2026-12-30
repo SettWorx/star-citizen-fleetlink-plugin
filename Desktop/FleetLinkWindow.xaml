@@ -59,6 +59,13 @@
   </Border>
  <ScrollViewer VerticalScrollBarVisibility="Auto">
   <StackPanel Margin="20,12,20,20" x:Name="Form">
+   <Border x:Name="AppUpdateNotice" Visibility="Collapsed" Padding="12,8" Margin="0,0,0,10"
+           Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="4">
+    <StackPanel>
+     <TextBlock x:Name="AppUpdateText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+     <Button x:Name="ApplyAppUpdate" Content="Restart to update" HorizontalAlignment="Left" Padding="12,5" Margin="0,6,0,0"/>
+    </StackPanel>
+   </Border>
    <CheckBox x:Name="Enabled" Margin="0,12,0,8" Content="Enable FleetLink plugin" ToolTip="Enables setup. Use Start sharing to send telemetry." Click="ToggleEnabled"/>
    <Button x:Name="RetryTelemetryPassphrase" Content="Retry game passphrase" Visibility="Collapsed"
            HorizontalAlignment="Left" Padding="12,4" Margin="0,0,0,10"/>

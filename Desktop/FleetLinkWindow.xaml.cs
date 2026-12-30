@@ -96,6 +96,18 @@ public partial class FleetLinkWindow : Window
     public string FleetDiscoveryStatus => FleetStatus.Text;
     public bool CanCheckLiveFleets => CanToggleSharing && plugin is IFleetDiscoveryPlugin;
 
+    public void ShowHostUpdate(string message, Func<Task> restart)
+    {
+        AppUpdateText.Text = message;
+        ApplyAppUpdate.Click += async (_, _) =>
+        {
+            ApplyAppUpdate.IsEnabled = false;
+            try { await restart(); }
+            finally { ApplyAppUpdate.IsEnabled = true; }
+        };
+        AppUpdateNotice.Visibility = Visibility.Visible;
+    }
+
     public void EnableTelemetryPassphraseRetry(Action retry)
     {
         RetryTelemetryPassphrase.Visibility = Visibility.Visible;
