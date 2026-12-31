@@ -13,7 +13,7 @@ public sealed record PluginUpdate(Version Version, string Tag, string Sha256, lo
 
 public sealed class PluginRuntime : IDisposable
 {
-    private const string Repository = "dembadger/star-citizen-fleetlink-plugin";
+    private const string Repository = "SettWorx/star-citizen-fleetlink-plugin";
     private const string EntryAssembly = "FleetLink.Core.dll";
     private const string EntryType = "FleetLink.Core.FleetLinkPlugin";
     private static readonly string Asset = $"FleetLink-plugin-abi{IFleetLinkPlugin.AbiVersion}.zip";

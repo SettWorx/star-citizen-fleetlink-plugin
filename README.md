@@ -1,6 +1,6 @@
 # Star Citizen FleetLink plugin
 
-The shared Windows plugin for the [MobiGlass companion](https://github.com/dembadger/star-citizen-mobiglass) and the [standalone tray forwarder](https://github.com/dembadger/star-citizen-fleetlink). Both apps supply the same read-only telemetry format. The plugin handles pairing, encrypted credential storage, filtering, buffering, forwarding and reconnects. Each host has its own pairing and starts paused. KFSC accepts one active telemetry source per member.
+The shared Windows plugin for the [MobiGlass companion](https://github.com/SettWorx/star-citizen-mobiglass) and the [standalone tray forwarder](https://github.com/SettWorx/star-citizen-fleetlink). Both apps supply the same read-only telemetry format. The plugin handles pairing, encrypted credential storage, filtering, buffering, forwarding and reconnects. Each host has its own pairing and starts paused. KFSC accepts one active telemetry source per member.
 
 ## Repository layout
 
