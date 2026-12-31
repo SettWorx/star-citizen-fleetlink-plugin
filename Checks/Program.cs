@@ -88,7 +88,16 @@ using var client = new PairingClient(new Handler(async request =>
         {
             Content = JsonContent.Create(new { fleets = new[] { new { id = "example", name = "Test operation", membership = "joined",
                 missingSharing = new[] { "vitals" },
-                telemetry = new[] { new { name = "Pilot", ship = "ORIG_m80", speed = 45, heading = 92 } },
+                telemetry = new object[] { new { name = "Pilot", ship = "ORIG_m80", speed = 45, heading = 92 },
+                    new { name = "Gunner", ship = "RSI_Polaris", hullId = "hull-1", locomotion = "seated", shieldFaces = new[] { 1, 0.64, 0.88, 0.31 },
+                        place = new[] { "Stanton System", "Crusader", "Yela" },
+                        quantum = new { state = "travelling", destination = "Yela", start = (string?)null, etaAt = 5000L, remainingM = 25.0, totalM = 100.0 },
+                        hunger = 0.64, thirst = 0.18, oxygen = 1.4, radiation = 0, mode = "turret", hydrogen = 0.78, quantumFuel = 0.12,
+                        warnings = new Dictionary<string, object> { ["hit"] = "major", ["thr"] = "minor", ["misl"] = "nominal", ["horn"] = "major", ["pwr"] = 3 },
+                        shard = "use1b-010", wrongShard = true },
+                    new { name = "Engineer", ship = "RSI_Polaris", hullId = "hull-1", locomotion = "on_foot", shieldFaces = new object[] { 1, "full", 1, 1 },
+                        place = "Yela", quantum = new { state = "idle" }, hunger = "low", mode = "flight", warnings = new[] { "hit" },
+                        shard = "<b>use1b</b>", wrongShard = "yes" } },
                 order = new { id = "order-1", text = "Hold position", issuedAt = 1L, acknowledgedAt = (long?)null } } } })
         };
     }
@@ -145,7 +154,21 @@ Check(roster.State == FleetDiscoveryState.Available && roster.Fleets.Single().Na
 var joinedFleet = (await FirstFleetUpdateAsync()).Fleets.Single();
 Check(joinedFleet.SharingRequirementNotice?.Contains("player vitals") == true, "Missing requirements were not surfaced");
 Check(joinedFleet.Order?.Text == "Hold position", "Fleet order was not delivered");
-Check(joinedFleet.Telemetry.Single() == new FleetMemberTelemetry("Pilot", "ORIG_m80", 45, 92), "Fleet readings were not delivered");
+Check(joinedFleet.Telemetry[0] == new FleetMemberTelemetry("Pilot", "ORIG_m80", 45, 92), "Fleet readings were not delivered");
+var gunner = joinedFleet.Telemetry[1];
+Check(gunner.HullId == "hull-1" && gunner.Locomotion == "seated" && gunner.ShieldFaces!.SequenceEqual(new[] { 1, 0.64, 0.88, 0.31 }) &&
+    gunner.Place!.SequenceEqual(new[] { "Stanton System", "Crusader", "Yela" }), "Hull, shield faces and place were not delivered");
+Check(gunner.Jump is { State: "travelling", Destination: "Yela", Start: null, EtaAt: 5000, Progress: 0.75 }, "The jump was not delivered");
+var engineer = joinedFleet.Telemetry[2];
+Check(engineer.HullId == gunner.HullId && engineer.Locomotion == "on_foot", "Someone walking about a ship must share its hull");
+Check(engineer.ShieldFaces is null && engineer.Place is null && engineer.Jump is null, "Malformed readings must be dropped, not guessed");
+Check(gunner is { Hunger: 0.64, Thirst: 0.18, Oxygen: 1, Radiation: 0, SeatMode: "turret", Hydrogen: 0.78, QuantumFuel: 0.12 },
+    "Food, water, oxygen, fuel and seat use were not delivered");
+Check(gunner.Warnings is { Count: 2 } lit && lit["hit"] == "major" && lit["thr"] == "minor", "Only lit, known warning lights must be delivered");
+Check(engineer is { Hunger: null, SeatMode: null, Warnings: null } && joinedFleet.Telemetry[0].Warnings is null,
+    "Malformed or absent crew readings must be dropped, not guessed");
+Check(gunner is { Shard: "use1b-010", WrongShard: true } && engineer is { Shard: null, WrongShard: null } && joinedFleet.Telemetry[0].WrongShard is null,
+    "The shard and whether it is the fleet's must be delivered, and odd values dropped");
 await client.AcknowledgeFleetOrderAsync(member, "example", "order-1", CancellationToken.None);
 Check(calls.Contains("/fleets/example/order"), "Acknowledgement did not reach the fleet endpoint");
 discoveryStatus = HttpStatusCode.Unauthorized;

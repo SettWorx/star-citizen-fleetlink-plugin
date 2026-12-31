@@ -142,9 +142,83 @@ public sealed partial class PairingClient
                 Hull = OptionalNumber(member, "hull"),
                 Shields = OptionalNumber(member, "shields"),
                 IsVip = member.TryGetProperty("vip", out var vip) && vip.ValueKind == JsonValueKind.True,
+                HullId = OptionalText(member, "hullId"),
+                Locomotion = OptionalText(member, "locomotion"),
+                ShieldFaces = ReadShieldFaces(member),
+                Place = ReadPlace(member),
+                Jump = ReadJump(member),
+                Hunger = OptionalRatio(member, "hunger"),
+                Thirst = OptionalRatio(member, "thirst"),
+                Oxygen = OptionalRatio(member, "oxygen"),
+                Radiation = OptionalNumber(member, "radiation") is double dose and >= 0 ? dose : null,
+                SeatMode = OptionalText(member, "mode") is { } mode and ("combat" or "turret" or "missile" or "scanning" or "mining" or
+                    "quantum" or "refuel" or "salvage") ? mode : null,
+                Hydrogen = OptionalRatio(member, "hydrogen"),
+                QuantumFuel = OptionalRatio(member, "quantumFuel"),
+                Warnings = ReadWarnings(member),
+                Shard = OptionalText(member, "shard") is { Length: > 0 and <= 80 } shard &&
+                    shard.All(letter => char.IsAsciiLetterOrDigit(letter) || letter is '_' or '-') ? shard : null,
+                WrongShard = member.TryGetProperty("wrongShard", out var wrongShard) && wrongShard.ValueKind is JsonValueKind.True or JsonValueKind.False
+                    ? wrongShard.GetBoolean() : null,
             });
         }
         return members;
+    }
+
+    private static IReadOnlyList<double>? ReadShieldFaces(JsonElement member)
+    {
+        if (!member.TryGetProperty("shieldFaces", out var faces) || faces.ValueKind != JsonValueKind.Array ||
+            faces.GetArrayLength() is not (1 or 2 or 4)) return null;
+        var values = new List<double>();
+        foreach (var face in faces.EnumerateArray())
+        {
+            if (face.ValueKind != JsonValueKind.Number || !face.TryGetDouble(out double value) || !double.IsFinite(value)) return null;
+            values.Add(Math.Clamp(value, 0, 1));
+        }
+        return values;
+    }
+
+    // Only lights and levels this version knows are kept, so an odd value can never reach a display.
+    private static IReadOnlyDictionary<string, string>? ReadWarnings(JsonElement member)
+    {
+        if (!member.TryGetProperty("warnings", out var warnings) || warnings.ValueKind != JsonValueKind.Object) return null;
+        var lit = new Dictionary<string, string>();
+        foreach (var light in warnings.EnumerateObject())
+        {
+            if (light.Name is "pwr" or "wpn" or "thr" or "shld" or "cool" or "qdrv" or "radr" or "prox" or "hit" or "misl" &&
+                light.Value.ValueKind == JsonValueKind.String && light.Value.GetString() is { } level and ("minor" or "major"))
+                lit[light.Name] = level;
+        }
+        return lit;
+    }
+
+    private static double? OptionalRatio(JsonElement entry, string field) =>
+        OptionalNumber(entry, field) is double value ? Math.Clamp(value, 0, 1) : null;
+
+    private static IReadOnlyList<string>? ReadPlace(JsonElement member)
+    {
+        if (!member.TryGetProperty("place", out var place) || place.ValueKind != JsonValueKind.Array ||
+            place.GetArrayLength() is 0 or > 8) return null;
+        var names = new List<string>();
+        foreach (var part in place.EnumerateArray())
+        {
+            if (part.ValueKind != JsonValueKind.String || part.GetString() is not { Length: > 0 and <= 120 } name) return null;
+            names.Add(name.ReplaceLineEndings(" "));
+        }
+        return names;
+    }
+
+    private static FleetMemberJump? ReadJump(JsonElement member)
+    {
+        if (!member.TryGetProperty("quantum", out var jump) || jump.ValueKind != JsonValueKind.Object ||
+            OptionalText(jump, "state") is not { } state || state is not ("plotted" or "aligning" or "travelling")) return null;
+        return new FleetMemberJump(state, OptionalText(jump, "destination")?.ReplaceLineEndings(" "),
+            OptionalText(jump, "start")?.ReplaceLineEndings(" "))
+        {
+            EtaAt = OptionalNumber(jump, "etaAt") is double eta and >= 0 and < 1e15 ? (long)eta : null,
+            RemainingMetres = OptionalNumber(jump, "remainingM") is double left and >= 0 ? left : null,
+            TotalMetres = OptionalNumber(jump, "totalM") is double total and > 0 ? total : null,
+        };
     }
 
     private static string? OptionalText(JsonElement entry, string field) =>
