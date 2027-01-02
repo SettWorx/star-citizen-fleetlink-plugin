@@ -28,7 +28,7 @@ try
 }
 finally { profileDirectory.Delete(recursive: true); }
 
-if (Environment.GetEnvironmentVariable("KFSC_LOG_FILTER_VECTORS") is { Length: > 0 } vectorsPath)
+if (Environment.GetEnvironmentVariable("FLEETLINK_LOG_FILTER_VECTORS") is { Length: > 0 } vectorsPath)
 {
     using var vectors = JsonDocument.Parse(File.ReadAllText(vectorsPath));
     int count = 0;
@@ -36,11 +36,11 @@ if (Environment.GetEnvironmentVariable("KFSC_LOG_FILTER_VECTORS") is { Length: >
     {
         var expected = entry.GetProperty("out").GetString();
         var actual = LogFilter.Filter(entry.GetProperty("in").GetString()!);
-        Check(expected == actual, $"KFSC log filter mismatch in vector {count}");
+        Check(expected == actual, $"Service log filter mismatch in vector {count}");
         if (actual is not null) Check(LogFilter.Filter(actual) == actual, $"Unsafe canonical log vector {count}");
         count++;
     }
-    Console.WriteLine($"KFSC Game.log parity verified against {count} canonical filter vectors.");
+    Console.WriteLine($"Game.log parity verified against {count} canonical filter vectors.");
 }
 
 var wallet = new WalletSession();
