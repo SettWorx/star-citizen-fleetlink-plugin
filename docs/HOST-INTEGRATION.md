@@ -74,7 +74,7 @@ Check the loaded plugin with C# interface patterns such as `plugin is IFleetDisc
 | `IFleetTelemetryPlugin` | Start fleet-only sharing once `CanShareFleet` is true. If the fleet advertises `ConcurrentOrgSharing`, the same paired device can run an explicit org share and a fleet share together. Keep the two tasks independently cancellable. On older servers, stop org sharing before starting fleet sharing. |
 | `IFleetArrivalTelemetryPlugin` | For builds that use the host callback, supply one pending UTC arrival timestamp per call or return null. |
 
-The local 0.4.0 parity build adds `IGameLogSettingsPlugin` for selecting a Game.log directory and `IWalletSharingPlugin` for explicit wallet opt-in. Keep wallet sharing off by default. Wallet reports are separate from normal frames and go to the org feed. Game.log forwarding uses the canonical privacy filter and follows the active sharing scope.
+The plugin exposes `IGameLogSettingsPlugin` for selecting a Game.log directory and `IWalletSharingPlugin` for explicit wallet opt-in. Keep wallet sharing off by default. Wallet reports are separate from normal frames and go to the org feed. Game.log forwarding uses the canonical privacy filter and follows the active sharing scope.
 
 ## ABI, updates and verification
 
@@ -86,7 +86,7 @@ Run the [loopback checks](../Checks/Program.cs), then pair to a local service an
 
 ### Local game telemetry connection
 
-Both Windows hosts use the FleetLink.Telemetry library for the read-only local gRPC stream. In MobiGlass, start one reader for the process and fan its raw frames out to FleetLink and recording while decoding snapshots for the MFDs. Standalone Forwarder uses its own reader while sharing.
+Both Windows hosts use the FleetLink.Telemetry library for the read-only local gRPC stream. In Azimuth, start one reader for the process and fan its raw frames out to FleetLink and recording while decoding snapshots for the MFDs. Blip uses its own reader while sharing.
 
 The optional `TelemetryConnection` stream preparation callback runs before each connection attempt. It can supply protobuf request bytes and gRPC headers when the game authorization contract is known. Leave it unset for the existing empty request. Keep any future game passcode credentials separate from FleetLink pairing and out of status messages.
 ## Pairing website and default server
@@ -95,8 +95,8 @@ An organisation can put `fleetlink-org.json` beside the Azimuth or Blip installe
 
 ```json
 {
-  "websiteUrl": "https://sc.shingly.co.uk/",
-  "serverUrl": "https://sc-api.shingly.co.uk/"
+  "websiteUrl": "https://org.example/",
+  "serverUrl": "https://api.org.example/"
 }
 ```
 
